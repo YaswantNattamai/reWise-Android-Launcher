@@ -98,7 +98,7 @@ data class Folder(
 )
 
 @Serializable
-enum class DateKind { BIRTHDAY, ANNIVERSARY, OTHER }
+enum class DateKind { BIRTHDAY, ANNIVERSARY, DEADLINE, OTHER }
 
 /** A date that comes back every year. year = null when you don't know it. */
 @Serializable
@@ -109,6 +109,24 @@ data class ImportantDate(
     val month: Int,
     val day: Int,
     val year: Int? = null,
+    /** A one-time date (an exam, an appointment). Deadlines are always one-time. */
+    val once: Boolean = false,
+) {
+    /** Comes back every year (birthdays, anniversaries, yearly "other" dates). */
+    val repeats: Boolean get() = !once && kind != DateKind.DEADLINE
+}
+
+/** A streak that counts up by itself, e.g. "No sugar · 23 days". Reset when you slip. */
+@Serializable
+data class Tracker(
+    val id: Long,
+    val name: String,
+    /** The day the current streak started. */
+    val since: String,
+    /** Longest streak so far, in days. */
+    val best: Int = 0,
+    /** Days you started again. */
+    val slips: List<String> = emptyList(),
 )
 
 @Serializable
@@ -173,6 +191,7 @@ data class AppData(
     val folders: List<Folder> = emptyList(),
     val dates: List<ImportantDate> = emptyList(),
     val workouts: List<Workout> = emptyList(),
+    val trackers: List<Tracker> = emptyList(),
     /** Ticked sets per day: "2026-12-20" -> ["<exerciseId>:<setIndex>", …]. Only recent days are kept. */
     val workoutTicks: Map<String, List<String>> = emptyMap(),
     val settings: Settings = Settings(),

@@ -60,6 +60,7 @@ import com.rewised.launcher.ui.today.MorningPlanScreen
 import com.rewised.launcher.ui.today.QuickAddSheet
 import com.rewised.launcher.ui.today.TasksScreen
 import com.rewised.launcher.ui.workout.WorkoutEditor
+import com.rewised.launcher.ui.life.TrackerSheet
 import kotlinx.coroutines.launch
 
 private const val LEFT = 0
@@ -156,6 +157,7 @@ fun LauncherRoot(vm: LauncherViewModel) {
                 is Overlay.EditFolder -> EditFolderSheet(vm, data, o.id)
                 is Overlay.EditDate -> EditDateSheet(vm, data, o.id)
                 is Overlay.EditWorkout -> WorkoutEditor(vm, data, o.id, o.day)
+                is Overlay.EditTracker -> TrackerSheet(vm, data, o.id)
             }
         }
     }

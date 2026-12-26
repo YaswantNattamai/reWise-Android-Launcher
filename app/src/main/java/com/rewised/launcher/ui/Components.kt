@@ -399,3 +399,16 @@ fun DeleteAction(label: String, confirmTitle: String, confirmBody: String = "Thi
 fun Divider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(P.line))
 }
+
+/** A page-level tab: the selected one is large, the others small and faint, with a short accent bar. */
+@Composable
+fun PageTab(text: String, selected: Boolean, onClick: () -> Unit) {
+    Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 4.dp)) {
+        Text(
+            text, color = if (selected) P.text else P.faint,
+            fontSize = if (selected) 28.sp else 18.sp, fontWeight = FontWeight.Light,
+        )
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.width(24.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(if (selected) P.accent else P.bg))
+    }
+}

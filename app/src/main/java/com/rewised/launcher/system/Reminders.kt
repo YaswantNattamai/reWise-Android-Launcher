@@ -96,7 +96,7 @@ object Reminders {
             val detail = listOfNotNull(Dates.kindLabel(d.kind), Dates.milestone(d, today)).joinToString(" · ")
             val n = NotificationCompat.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_date)
-                .setContentTitle(if (days == 0L) "Today: ${d.name}" else "Tomorrow: ${d.name}")
+                .setContentTitle(Dates.reminderTitle(d, days))
                 .setContentText(detail)
                 .setContentIntent(open)
                 .setAutoCancel(true)

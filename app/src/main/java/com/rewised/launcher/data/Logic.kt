@@ -172,34 +172,42 @@ object HabitStats {
 }
 
 object Dates {
-    /** The next time this date comes round, today included. 29 Feb falls on 28 Feb in other years. */
+    /**
+     * The next time this date comes round, today included: this year's or next year's for
+     * repeating dates (29 Feb falls on 28 Feb in other years), the date itself for one-time ones.
+     */
     fun next(d: ImportantDate, today: java.time.LocalDate): java.time.LocalDate {
         fun on(year: Int): java.time.LocalDate {
             val ym = java.time.YearMonth.of(year, d.month)
             return ym.atDay(d.day.coerceAtMost(ym.lengthOfMonth()))
         }
+        if (!d.repeats) return on(d.year ?: today.year)
         val thisYear = on(today.year)
         return if (thisYear.isBefore(today)) on(today.year + 1) else thisYear
     }
 
+    /** Days until the date; negative once a one-time date has passed. */
     fun daysUntil(d: ImportantDate, today: java.time.LocalDate): Long =
         java.time.temporal.ChronoUnit.DAYS.between(today, next(d, today))
 
-    fun whenText(days: Long): String = when (days) {
-        0L -> "Today"
-        1L -> "Tomorrow"
+    fun whenText(days: Long): String = when {
+        days == 0L -> "Today"
+        days == 1L -> "Tomorrow"
+        days == -1L -> "Yesterday"
+        days < 0 -> "${-days} days ago"
         else -> "in $days days"
     }
 
-    /** "turns 30" / "30th anniversary", when the year is known. */
+    /** "turns 30" / "30th anniversary", when the year is known. Only for repeating dates. */
     fun milestone(d: ImportantDate, today: java.time.LocalDate): String? {
+        if (!d.repeats) return null
         val y = d.year ?: return null
         val n = next(d, today).year - y
         if (n <= 0) return null
         return when (d.kind) {
             DateKind.BIRTHDAY -> "turns $n"
             DateKind.ANNIVERSARY -> "${ordinal(n)} anniversary"
-            DateKind.OTHER -> "$n ${if (n == 1) "year" else "years"}"
+            DateKind.DEADLINE, DateKind.OTHER -> "$n ${if (n == 1) "year" else "years"}"
         }
     }
 
@@ -211,6 +219,7 @@ object Dates {
     fun kindLabel(k: DateKind) = when (k) {
         DateKind.BIRTHDAY -> "Birthday"
         DateKind.ANNIVERSARY -> "Anniversary"
+        DateKind.DEADLINE -> "Deadline"
         DateKind.OTHER -> "Date"
     }
 
@@ -218,6 +227,36 @@ object Dates {
     fun dayText(d: ImportantDate): String {
         val m = java.time.Month.of(d.month).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
         return "${d.day} $m" + (d.year?.let { " $it" } ?: "")
+    }
+
+    /** The date as shown in lists: "12 March" for repeating dates, "Fri, 9 Jan 2027" for one-time ones. */
+    fun shortText(d: ImportantDate, today: java.time.LocalDate): String =
+        if (d.repeats) dayText(d.copy(year = null))
+        else next(d, today).format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM yyyy", java.util.Locale.getDefault()))
+
+    /** Notification title: "Due tomorrow: Thesis draft", "Today: Mom". */
+    fun reminderTitle(d: ImportantDate, days: Long): String = when {
+        d.kind == DateKind.DEADLINE -> (if (days == 0L) "Due today: " else "Due tomorrow: ") + d.name
+        else -> (if (days == 0L) "Today: " else "Tomorrow: ") + d.name
+    }
+}
+
+object Streaks {
+    /** Whole days since the streak started (0 on the first day). */
+    fun current(t: Tracker, today: java.time.LocalDate): Int =
+        runCatching { java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.parse(t.since), today).toInt() }
+            .getOrDefault(0).coerceAtLeast(0)
+
+    fun best(t: Tracker, today: java.time.LocalDate): Int = maxOf(t.best, current(t, today))
+
+    fun daysText(n: Int): String = if (n == 1) "1 day" else "$n days"
+
+    /** A friendlier name for round numbers: "1 week", "3 months", "1 year". */
+    fun milestone(n: Int): String? = when {
+        n >= 365 && n % 365 == 0 -> (n / 365).let { if (it == 1) "1 year" else "$it years" }
+        n >= 30 && n % 30 == 0 && n < 365 -> (n / 30).let { if (it == 1) "1 month" else "$it months" }
+        n >= 7 && n % 7 == 0 && n < 30 -> (n / 7).let { if (it == 1) "1 week" else "$it weeks" }
+        else -> null
     }
 }
 

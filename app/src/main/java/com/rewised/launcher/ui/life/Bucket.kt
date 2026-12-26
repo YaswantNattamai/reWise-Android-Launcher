@@ -88,11 +88,6 @@ import java.time.ZoneOffset
 /* ---------- the bucket list section of the Life page ---------- */
 
 fun LazyListScope.bucketSection(vm: LauncherViewModel, data: AppData) {
-    item {
-        Spacer(Modifier.height(30.dp))
-        Label("Bucket lists")
-        Spacer(Modifier.height(12.dp))
-    }
     if (data.lists.isEmpty()) item {
         Text("Make your first list: places to visit, dishes to eat, books to read.", color = P.dim, fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
     }

@@ -86,6 +86,7 @@ import com.rewised.launcher.ui.Divider
 import com.rewised.launcher.ui.Field
 import com.rewised.launcher.ui.Label
 import com.rewised.launcher.ui.P
+import com.rewised.launcher.ui.PageTab
 import com.rewised.launcher.ui.Panel
 import com.rewised.launcher.ui.PlainIcon
 import com.rewised.launcher.ui.PrimaryButton
@@ -155,14 +156,14 @@ fun LeftPage(vm: LauncherViewModel, data: AppData, now: Long) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Spacer(Modifier.height(36.dp))
         Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp), verticalAlignment = Alignment.Bottom) {
-            Tab("Workout", vm.leftTab == 0) { vm.leftTab = 0 }
+            PageTab("Workout", vm.leftTab == 0) { vm.leftTab = 0 }
             Spacer(Modifier.width(18.dp))
-            Tab("Dates", vm.leftTab == 1) { vm.leftTab = 1 }
+            PageTab("Dates", vm.leftTab == 1) { vm.leftTab = 1 }
             Spacer(Modifier.width(18.dp))
-            Tab("Notes", vm.leftTab == 2) { vm.leftTab = 2 }
+            PageTab("Notes", vm.leftTab == 2) { vm.leftTab = 2 }
             Spacer(Modifier.weight(1f))
             when (vm.leftTab) {
-                0 -> PlainIcon(Icons.Filled.Add, "New workout") { vm.open(Overlay.EditWorkout(null)) }
+                0 -> PlainIcon(Icons.Filled.Add, "New workout") { vm.open(Overlay.EditWorkout(null, vm.today().dayOfWeek.value)) }
                 1 -> PlainIcon(Icons.Filled.Add, "Add a date") { vm.open(Overlay.EditDate(null)) }
                 else -> PlainIcon(Icons.Filled.Add, "New note") { vm.open(Overlay.Note(null)) }
             }
@@ -173,18 +174,6 @@ fun LeftPage(vm: LauncherViewModel, data: AppData, now: Long) {
             1 -> DatesTab(vm, data, now, Modifier.weight(1f))
             else -> NotesTab(vm, data, Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun Tab(text: String, selected: Boolean, onClick: () -> Unit) {
-    Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 4.dp)) {
-        Text(
-            text, color = if (selected) P.text else P.faint,
-            fontSize = if (selected) 28.sp else 18.sp, fontWeight = FontWeight.Light,
-        )
-        Spacer(Modifier.height(6.dp))
-        Box(Modifier.width(24.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(if (selected) P.accent else P.bg))
     }
 }
 

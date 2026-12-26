@@ -170,7 +170,7 @@ fun SettingsScreen(vm: LauncherViewModel, s: Settings, apps: List<AppEntry>) {
 
             Divider()
             Label("Your data", Modifier.padding(top = 18.dp, bottom = 4.dp))
-            SettingRow("Export everything", "", "Tasks, habits, bucket lists, workouts, dates, notes and settings, saved as one file") {
+            SettingRow("Export everything", "", "Tasks, habits, trackers, bucket lists, workouts, dates, notes and settings, saved as one file") {
                 exportLauncher.launch(vm.backupFileName())
             }
             SettingRow("Import from a file", "", "Moving phones? Pick the file you exported. It replaces what's here.") {
@@ -314,6 +314,7 @@ private fun ImportDialog(b: Backup, onConfirm: () -> Unit, onCancel: () -> Unit)
         n(d.dates.size, "date", "dates"),
         n(d.notes.size, "note", "notes"),
         n(d.workouts.size, "workout", "workouts"),
+        n(d.trackers.size, "tracker", "trackers"),
     ).joinToString(" · ")
     AlertDialog(
         onDismissRequest = onCancel,

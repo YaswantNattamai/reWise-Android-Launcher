@@ -111,7 +111,7 @@ fun WorkoutTab(vm: LauncherViewModel, data: AppData, now: Long, modifier: Modifi
     val dow = today.dayOfWeek.value
     val todays = data.workouts.filter { dow in it.days }
     val ticks = data.workoutTicks[today.toString()].orEmpty().toSet()
-    var showWeek by rememberSaveable { mutableStateOf(false) }
+    val showWeek = vm.workoutWeekOpen
 
     LazyColumn(modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "today") { Label("Today · ${dayName(dow, full = true)}") }
@@ -134,7 +134,7 @@ fun WorkoutTab(vm: LauncherViewModel, data: AppData, now: Long, modifier: Modifi
         if (data.workouts.isNotEmpty()) item(key = "weekToggle") {
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(10.dp))
-                    .clickable { showWeek = !showWeek }.padding(vertical = 10.dp),
+                    .clickable { vm.workoutWeekOpen = !showWeek }.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Label("This week", Modifier.weight(1f))
@@ -331,6 +331,8 @@ fun WorkoutEditor(vm: LauncherViewModel, data: AppData, id: Long?, presetDay: In
                 exercises = exercises.filter { it.name.isNotBlank() }.map { it.copy(name = it.name.trim()) },
             ),
         )
+        // Not on today? Open the week so you can see where it went.
+        if (vm.today().dayOfWeek.value !in days) vm.workoutWeekOpen = true
         vm.close()
     }
 
@@ -387,6 +389,9 @@ fun WorkoutEditor(vm: LauncherViewModel, data: AppData, id: Long?, presetDay: In
             }
         }
         Column(Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) {
+            if (name.isBlank()) {
+                Text("Give it a name to save it.", color = P.faint, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+            }
             PrimaryButton("Save", Modifier.fillMaxWidth(), enabled = name.isNotBlank(), onClick = ::save)
         }
     }
