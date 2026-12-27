@@ -38,7 +38,7 @@ import com.rewised.launcher.ui.home.HomePage
 import com.rewised.launcher.ui.dates.EditDateSheet
 import com.rewised.launcher.ui.notes.EditFolderSheet
 import com.rewised.launcher.ui.notes.FolderScreen
-import com.rewised.launcher.ui.notes.LeftPage
+import com.rewised.launcher.ui.plan.PlanPage
 import com.rewised.launcher.ui.notes.NoteScreen
 import com.rewised.launcher.ui.home.ScreenTimeSheet
 import com.rewised.launcher.ui.life.MemorySheet
@@ -60,12 +60,11 @@ import com.rewised.launcher.ui.today.MorningPlanScreen
 import com.rewised.launcher.ui.today.QuickAddSheet
 import com.rewised.launcher.ui.today.TasksScreen
 import com.rewised.launcher.ui.workout.WorkoutEditor
-import com.rewised.launcher.ui.life.TrackerSheet
 import kotlinx.coroutines.launch
 
 private const val LEFT = 0
 private const val HOME = 1
-private const val LIFE = 2
+private const val RIGHT = 2
 
 @Composable
 fun LauncherRoot(vm: LauncherViewModel) {
@@ -95,9 +94,9 @@ fun LauncherRoot(vm: LauncherViewModel) {
     Box(Modifier.fillMaxSize().background(P.bg)) {
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 2) { page ->
             when (page) {
-                LEFT -> LeftPage(vm, data, now)
+                LEFT -> LifePage(vm, data, now)
                 HOME -> HomePage(vm, data, now, apps, usage)
-                LIFE -> LifePage(vm, data, now)
+                RIGHT -> PlanPage(vm, data, now)
             }
         }
 
@@ -157,7 +156,6 @@ fun LauncherRoot(vm: LauncherViewModel) {
                 is Overlay.EditFolder -> EditFolderSheet(vm, data, o.id)
                 is Overlay.EditDate -> EditDateSheet(vm, data, o.id)
                 is Overlay.EditWorkout -> WorkoutEditor(vm, data, o.id, o.day)
-                is Overlay.EditTracker -> TrackerSheet(vm, data, o.id)
             }
         }
     }

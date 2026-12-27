@@ -131,6 +131,30 @@ fun AppData.valuesFor(habitId: Long): Map<String, HabitLog> =
     logs.filter { it.habitId == habitId }.associateBy { it.date }
 
 object HabitStats {
+    /** Days in a row up to today, or up to yesterday if today isn't ticked yet (so the streak isn't lost before you tap). */
+    fun streak(logs: Map<String, HabitLog>, today: LocalDate): Int {
+        var d = if (today.toString() in logs) today else today.minusDays(1)
+        var n = 0
+        while (d.toString() in logs) {
+            n++
+            d = d.minusDays(1)
+        }
+        return n
+    }
+
+    /** The longest run of consecutive logged days ever. */
+    fun bestStreak(logs: Map<String, HabitLog>): Int {
+        var best = 0
+        var run = 0
+        var prev: LocalDate? = null
+        for (d in logs.keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.sorted()) {
+            run = if (prev != null && d == prev.plusDays(1)) run + 1 else 1
+            best = maxOf(best, run)
+            prev = d
+        }
+        return best
+    }
+
     fun lastDays(today: LocalDate, n: Int): List<LocalDate> = (n - 1 downTo 0).map { today.minusDays(it.toLong()) }
 
     /** Never miss twice: only two quiet days in a row get a (gentle) note. */
@@ -238,25 +262,6 @@ object Dates {
     fun reminderTitle(d: ImportantDate, days: Long): String = when {
         d.kind == DateKind.DEADLINE -> (if (days == 0L) "Due today: " else "Due tomorrow: ") + d.name
         else -> (if (days == 0L) "Today: " else "Tomorrow: ") + d.name
-    }
-}
-
-object Streaks {
-    /** Whole days since the streak started (0 on the first day). */
-    fun current(t: Tracker, today: java.time.LocalDate): Int =
-        runCatching { java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.parse(t.since), today).toInt() }
-            .getOrDefault(0).coerceAtLeast(0)
-
-    fun best(t: Tracker, today: java.time.LocalDate): Int = maxOf(t.best, current(t, today))
-
-    fun daysText(n: Int): String = if (n == 1) "1 day" else "$n days"
-
-    /** A friendlier name for round numbers: "1 week", "3 months", "1 year". */
-    fun milestone(n: Int): String? = when {
-        n >= 365 && n % 365 == 0 -> (n / 365).let { if (it == 1) "1 year" else "$it years" }
-        n >= 30 && n % 30 == 0 && n < 365 -> (n / 30).let { if (it == 1) "1 month" else "$it months" }
-        n >= 7 && n % 7 == 0 && n < 30 -> (n / 7).let { if (it == 1) "1 week" else "$it weeks" }
-        else -> null
     }
 }
 

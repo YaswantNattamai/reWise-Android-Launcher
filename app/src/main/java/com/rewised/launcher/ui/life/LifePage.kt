@@ -52,10 +52,9 @@ import com.rewised.launcher.data.Habit
 import com.rewised.launcher.data.HabitKind
 import com.rewised.launcher.data.HabitLog
 import com.rewised.launcher.data.HabitStats
-import com.rewised.launcher.data.Streaks
-import com.rewised.launcher.data.Tracker
 import com.rewised.launcher.data.valuesFor
 import com.rewised.launcher.ui.Divider
+import com.rewised.launcher.ui.notes.NotesTab
 import com.rewised.launcher.ui.Label
 import com.rewised.launcher.ui.P
 import com.rewised.launcher.ui.PageTab
@@ -66,8 +65,8 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 /**
- * The page right of home, in three tabs so no list grows endless: Habits (what's left today
- * first), Trackers (streaks that count themselves) and Lists (bucket lists).
+ * The page left of home, in three tabs so no list grows endless: Habits (what's left today
+ * first), Lists (bucket lists) and Notes (including your daily reviews).
  */
 @Composable
 fun LifePage(vm: LauncherViewModel, data: AppData, now: Long) {
@@ -77,25 +76,25 @@ fun LifePage(vm: LauncherViewModel, data: AppData, now: Long) {
         Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp), verticalAlignment = Alignment.Bottom) {
             PageTab("Habits", vm.lifeTab == 0) { vm.lifeTab = 0 }
             Spacer(Modifier.width(18.dp))
-            PageTab("Trackers", vm.lifeTab == 1) { vm.lifeTab = 1 }
+            PageTab("Lists", vm.lifeTab == 1) { vm.lifeTab = 1 }
             Spacer(Modifier.width(18.dp))
-            PageTab("Lists", vm.lifeTab == 2) { vm.lifeTab = 2 }
+            PageTab("Notes", vm.lifeTab == 2) { vm.lifeTab = 2 }
             Spacer(Modifier.weight(1f))
             when (vm.lifeTab) {
                 0 -> PlainIcon(Icons.Filled.Add, "New habit") { vm.open(Overlay.EditHabit(null)) }
-                1 -> PlainIcon(Icons.Filled.Add, "New tracker") { vm.open(Overlay.EditTracker(null)) }
-                else -> PlainIcon(Icons.Filled.Add, "New list") { vm.open(Overlay.EditList(null)) }
+                1 -> PlainIcon(Icons.Filled.Add, "New list") { vm.open(Overlay.EditList(null)) }
+                else -> PlainIcon(Icons.Filled.Add, "New note") { vm.open(Overlay.Note(null)) }
             }
         }
         Spacer(Modifier.height(16.dp))
         val list = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)
         when (vm.lifeTab) {
             0 -> HabitsTab(vm, data, today, list)
-            1 -> TrackersTab(vm, data, today, list)
-            else -> LazyColumn(list) {
+            1 -> LazyColumn(list) {
                 bucketSection(vm, data)
                 item { Spacer(Modifier.height(60.dp)) }
             }
+            else -> NotesTab(vm, data, Modifier.weight(1f).fillMaxWidth())
         }
     }
 }
@@ -224,6 +223,10 @@ private fun HabitRow(vm: LauncherViewModel, h: Habit, logs: Map<String, HabitLog
                     when {
                         nudge -> "Two quiet days"
                         h.cue.isNotBlank() -> h.cue
+                        h.kind == HabitKind.STREAK -> {
+                            val best = HabitStats.bestStreak(logs)
+                            if (best > HabitStats.streak(logs, today)) "Best $best days" else "$logged of 7 days"
+                        }
                         else -> "$logged of 7 days"
                     },
                     color = if (nudge) P.accent else P.faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -231,14 +234,28 @@ private fun HabitRow(vm: LauncherViewModel, h: Habit, logs: Map<String, HabitLog
             }
         }
         Spacer(Modifier.width(12.dp))
-        TodayControl(vm, h, logs[today.toString()])
+        TodayControl(vm, h, logs[today.toString()], HabitStats.streak(logs, today))
     }
 }
 
-/** Compact one-tap control: a round check, a "5/8" counter, or the logged value. */
+/** Compact one-tap control: a round check, a "5/8" counter, a streak count, or the logged value. */
 @Composable
-private fun TodayControl(vm: LauncherViewModel, h: Habit, log: HabitLog?) {
+private fun TodayControl(vm: LauncherViewModel, h: Habit, log: HabitLog?, streak: Int) {
     when (h.kind) {
+        // The number itself is the button: tap adds today, tap again takes it back.
+        HabitKind.STREAK -> Box(
+            Modifier.heightIn(min = 34.dp).clip(CircleShape)
+                .background(if (log != null) P.accent else P.bg)
+                .border(1.dp, if (log != null) P.accent else P.line, CircleShape)
+                .clickable { vm.quickLog(h) }
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "$streak", color = if (log != null) P.bg else P.dim,
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+            )
+        }
         HabitKind.CHECK -> Box(
             Modifier.size(34.dp).clip(CircleShape)
                 .background(if (log != null) P.accent else P.bg)
@@ -266,63 +283,6 @@ private fun TodayControl(vm: LauncherViewModel, h: Habit, log: HabitLog?) {
             ) {
                 Text(text, color = if (active) P.text else P.dim, style = TextStyle(fontSize = 14.sp, fontFeatureSettings = "tnum"))
             }
-        }
-    }
-}
-
-/* ---------- trackers ---------- */
-
-@Composable
-private fun TrackersTab(vm: LauncherViewModel, data: AppData, today: LocalDate, modifier: Modifier) {
-    // Longest-running streak first.
-    val trackers = data.trackers.sortedByDescending { Streaks.current(it, today) }
-    if (trackers.isEmpty()) {
-        Column(modifier) {
-            Text(
-                "A tracker counts the days for you. No sugar, no smoking, no social media: start one, and tap \"I slipped\" only if you need to start again.",
-                color = P.dim, fontSize = 14.sp, lineHeight = 20.sp,
-            )
-            Spacer(Modifier.height(18.dp))
-            PrimaryButton("Start a tracker") { vm.open(Overlay.EditTracker(null)) }
-        }
-        return
-    }
-    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(trackers, key = { it.id }) { t -> TrackerCard(t, today, Modifier.animateItem()) { vm.open(Overlay.EditTracker(t.id)) } }
-        item(key = "end") { Spacer(Modifier.height(60.dp)) }
-    }
-}
-
-@Composable
-private fun TrackerCard(t: Tracker, today: LocalDate, modifier: Modifier, onClick: () -> Unit) {
-    val days = Streaks.current(t, today)
-    val best = Streaks.best(t, today)
-    val milestone = Streaks.milestone(days)
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(P.surface)
-            .border(1.dp, P.line, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(t.name, color = P.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(
-                    "Since " + LocalDate.parse(t.since).format(Day.short),
-                    if (best > days) "best ${Streaks.daysText(best)}" else null,
-                ).joinToString(" · "),
-                color = P.faint, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp),
-            )
-            if (milestone != null) Text(milestone, color = P.warm, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                "$days", color = P.text,
-                style = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Light, fontFeatureSettings = "tnum"),
-            )
-            Text(if (days == 1) "day" else "days", color = P.faint, fontSize = 12.sp)
         }
     }
 }

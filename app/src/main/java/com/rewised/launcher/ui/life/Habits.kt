@@ -73,6 +73,16 @@ fun LogControl(vm: LauncherViewModel, h: Habit, log: HabitLog?) {
                 vm.logHabit(h.id, if (log == null) 1f else null)
             }
         }
+        HabitKind.STREAK -> Row(verticalAlignment = Alignment.CenterVertically) {
+            val logs = vm.data.collectAsStateWithLifecycle().value.valuesFor(h.id)
+            Text(
+                "${HabitStats.streak(logs, vm.today())}", color = P.text, fontSize = 30.sp, fontWeight = FontWeight.Light,
+                modifier = Modifier.padding(end = 14.dp),
+            )
+            Chip(if (log != null) "Counted today ✓" else "+1 for today", selected = log != null) {
+                vm.logHabit(h.id, if (log == null) 1f else null)
+            }
+        }
         HabitKind.WATER, HabitKind.COUNT -> Row(verticalAlignment = Alignment.CenterVertically) {
             RoundButton("−", { vm.bumpHabit(h.id, -1f) }, size = 46)
             Column(Modifier.width(120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -256,6 +266,7 @@ fun HabitDetailScreen(vm: LauncherViewModel, data: AppData, id: Long) {
 
 private enum class HabitType(val label: String, val hint: String) {
     Check("Yes / no", "One tap marks it done for the day."),
+    Streak("Streak", "A number that grows by one each day you tap it. Tap again the same day to take it back."),
     Counter("Counter", "Each tap adds one. Set a goal if you like, e.g. 8 glasses."),
     Hours("Hours", "Log hours, like sleep."),
     Options("Options", "Pick one of your own choices each day, e.g. Push / Pull / Legs."),
@@ -263,6 +274,7 @@ private enum class HabitType(val label: String, val hint: String) {
 
 private fun typeOf(k: HabitKind) = when (k) {
     HabitKind.CHECK -> HabitType.Check
+    HabitKind.STREAK -> HabitType.Streak
     HabitKind.COUNT, HabitKind.WATER -> HabitType.Counter
     HabitKind.SLEEP -> HabitType.Hours
     HabitKind.WORKOUT -> HabitType.Options
@@ -283,6 +295,7 @@ fun HabitEditorSheet(vm: LauncherViewModel, data: AppData, id: Long?) {
         if (name.isBlank()) return
         val kind = when (type) {
             HabitType.Check -> HabitKind.CHECK
+            HabitType.Streak -> HabitKind.STREAK
             HabitType.Counter -> if (existing?.kind == HabitKind.WATER) HabitKind.WATER else HabitKind.COUNT
             HabitType.Hours -> HabitKind.SLEEP
             HabitType.Options -> HabitKind.WORKOUT
@@ -318,9 +331,9 @@ fun HabitEditorSheet(vm: LauncherViewModel, data: AppData, id: Long?) {
                 }
                 HabitType.Hours -> Field(goal, { goal = it }, "Goal in hours (optional), e.g. 7")
                 HabitType.Options -> Field(options, { options = it }, "Choices, comma separated: Push, Pull, Legs")
-                HabitType.Check -> {}
+                HabitType.Check, HabitType.Streak -> {}
             }
-            if (type != HabitType.Check) Spacer(Modifier.height(10.dp))
+            if (type != HabitType.Check && type != HabitType.Streak) Spacer(Modifier.height(10.dp))
             Field(cue, { cue = it }, "Cue (optional), e.g. after brushing teeth")
             Spacer(Modifier.height(14.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

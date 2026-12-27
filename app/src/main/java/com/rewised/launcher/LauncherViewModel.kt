@@ -70,8 +70,6 @@ sealed interface Overlay {
     data class EditFolder(val id: Long?) : Overlay
     /** Add or edit an important date. */
     data class EditDate(val id: Long?) : Overlay
-    /** Start, edit, reset or delete a streak tracker; null = a new one. */
-    data class EditTracker(val id: Long?) : Overlay
     /** Create or edit a workout; day pre-ticks a weekday (1 = Monday) for a new one. */
     data class EditWorkout(val id: Long?, val day: Int? = null) : Overlay
 }
@@ -100,21 +98,21 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     /** true = animate back to the home page, false = jump (used when another app opens). */
     val homeEvents = MutableSharedFlow<Boolean>(extraBufferCapacity = 4)
-    /** A page the pager should move to (0 = left page, 1 = home, 2 = Life); cleared once done. */
+    /** A page the pager should move to (0 = left: habits, lists, notes; 1 = home; 2 = right: workout, dates); cleared once done. */
     var pageRequest by mutableStateOf<Int?>(null)
 
     /** Opened from a reminder notification. */
     fun openDates() {
         backStack.clear()
         if (!(overlay is Overlay.Focus && focusEndsAt > 0)) overlay = null
-        leftTab = 1
-        pageRequest = 0
+        planTab = 1
+        pageRequest = 2
         skipPlanOnce = true
     }
     private var skipPlanOnce = false
-    /** Left page tab: 0 = Workout (default), 1 = Dates, 2 = Notes. */
-    var leftTab by mutableIntStateOf(0)
-    /** Life page tab: 0 = Habits, 1 = Trackers, 2 = Lists. */
+    /** Right page tab: 0 = Workout (default), 1 = Dates. */
+    var planTab by mutableIntStateOf(0)
+    /** Left page tab: 0 = Habits (default), 1 = Lists, 2 = Notes. */
     var lifeTab by mutableIntStateOf(0)
     /** Whether the Workout tab's "This week" section is open. */
     var workoutWeekOpen by mutableStateOf(false)
@@ -296,7 +294,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val d = b.data
         val maxId = (d.tasks.map { it.id } + d.habits.map { it.id } + d.lists.map { it.id } +
             d.items.map { it.id } + d.notes.map { it.id } + d.folders.map { it.id } + d.dates.map { it.id } +
-            d.workouts.map { it.id } + d.workouts.flatMap { w -> w.exercises.map { it.id } } + d.trackers.map { it.id }).maxOrNull() ?: 0L
+            d.workouts.map { it.id } + d.workouts.flatMap { w -> w.exercises.map { it.id } }).maxOrNull() ?: 0L
         Ids.movePast(maxId)
         store.replace(
             d.copy(
@@ -437,7 +435,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val logged = data.value.logs.firstOrNull { it.habitId == h.id && it.date == today().toString() }
         when (h.kind) {
             HabitKind.WATER, HabitKind.COUNT -> bumpHabit(h.id, 1f)
-            HabitKind.CHECK -> logHabit(h.id, if (logged == null) 1f else null)
+            // Streak: tap adds today (+1 to the count), tap again takes it back off.
+            HabitKind.CHECK, HabitKind.STREAK -> logHabit(h.id, if (logged == null) 1f else null)
             HabitKind.SLEEP, HabitKind.WORKOUT -> open(Overlay.LogHabit(h.id))
         }
     }
@@ -536,27 +535,6 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun saveWorkout(w: com.rewised.launcher.data.Workout) = store.update { d ->
         d.copy(workouts = if (d.workouts.any { it.id == w.id }) d.workouts.map { if (it.id == w.id) w else it } else d.workouts + w)
     }
-
-    /* ---------- trackers ---------- */
-
-    fun saveTracker(t: com.rewised.launcher.data.Tracker) = store.update { d ->
-        d.copy(trackers = if (d.trackers.any { it.id == t.id }) d.trackers.map { if (it.id == t.id) t else it } else d.trackers + t)
-    }
-
-    /** Start again from today, keeping the best streak and the day you slipped. */
-    fun restartTracker(id: Long) = store.update { d ->
-        val today = today()
-        d.copy(trackers = d.trackers.map {
-            if (it.id != id) it
-            else it.copy(
-                since = today.toString(),
-                best = com.rewised.launcher.data.Streaks.best(it, today),
-                slips = it.slips + today.toString(),
-            )
-        })
-    }
-
-    fun deleteTracker(id: Long) = store.update { d -> d.copy(trackers = d.trackers.filterNot { it.id == id }) }
 
     fun deleteWorkout(id: Long) = store.update { d -> d.copy(workouts = d.workouts.filterNot { it.id == id }) }
 

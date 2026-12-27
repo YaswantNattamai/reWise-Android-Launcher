@@ -85,7 +85,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/* ---------- the bucket list section of the Life page ---------- */
+/* ---------- bucket lists (the Lists tab, left of home) ---------- */
 
 fun LazyListScope.bucketSection(vm: LauncherViewModel, data: AppData) {
     if (data.lists.isEmpty()) item {

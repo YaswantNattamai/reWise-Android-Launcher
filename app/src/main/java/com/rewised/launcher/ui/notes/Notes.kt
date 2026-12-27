@@ -86,14 +86,11 @@ import com.rewised.launcher.ui.Divider
 import com.rewised.launcher.ui.Field
 import com.rewised.launcher.ui.Label
 import com.rewised.launcher.ui.P
-import com.rewised.launcher.ui.PageTab
 import com.rewised.launcher.ui.Panel
 import com.rewised.launcher.ui.PlainIcon
 import com.rewised.launcher.ui.PrimaryButton
 import com.rewised.launcher.ui.Sheet
 import com.rewised.launcher.ui.TopBar
-import com.rewised.launcher.ui.dates.DatesTab
-import com.rewised.launcher.ui.workout.WorkoutTab
 import kotlinx.coroutines.delay
 
 /** First line worth showing as a heading: the title, else the start of the body. */
@@ -149,38 +146,11 @@ private fun AppData.folderPath(id: Long?): String? {
 private fun List<Note>.newestFirst(): List<Note> =
     sortedWith(compareByDescending<Note> { it.reviewDate ?: "" }.thenByDescending { it.updated })
 
-/* ---------- the page left of home: Workout (default), Dates and Notes ---------- */
-
-@Composable
-fun LeftPage(vm: LauncherViewModel, data: AppData, now: Long) {
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Spacer(Modifier.height(36.dp))
-        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp), verticalAlignment = Alignment.Bottom) {
-            PageTab("Workout", vm.leftTab == 0) { vm.leftTab = 0 }
-            Spacer(Modifier.width(18.dp))
-            PageTab("Dates", vm.leftTab == 1) { vm.leftTab = 1 }
-            Spacer(Modifier.width(18.dp))
-            PageTab("Notes", vm.leftTab == 2) { vm.leftTab = 2 }
-            Spacer(Modifier.weight(1f))
-            when (vm.leftTab) {
-                0 -> PlainIcon(Icons.Filled.Add, "New workout") { vm.open(Overlay.EditWorkout(null, vm.today().dayOfWeek.value)) }
-                1 -> PlainIcon(Icons.Filled.Add, "Add a date") { vm.open(Overlay.EditDate(null)) }
-                else -> PlainIcon(Icons.Filled.Add, "New note") { vm.open(Overlay.Note(null)) }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        when (vm.leftTab) {
-            0 -> WorkoutTab(vm, data, now, Modifier.weight(1f))
-            1 -> DatesTab(vm, data, now, Modifier.weight(1f))
-            else -> NotesTab(vm, data, Modifier.weight(1f))
-        }
-    }
-}
-
 /* ---------- notes tab ---------- */
 
+/** Folders, tag filter and loose notes. Shown as the Notes tab of the left page. */
 @Composable
-private fun NotesTab(vm: LauncherViewModel, data: AppData, modifier: Modifier) {
+fun NotesTab(vm: LauncherViewModel, data: AppData, modifier: Modifier) {
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
     val allTags = data.notes.flatMap { it.tags }.groupingBy { it }.eachCount().entries
         .sortedByDescending { it.value }.map { it.key }

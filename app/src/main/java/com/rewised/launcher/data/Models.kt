@@ -27,7 +27,7 @@ data class Task(
  * WORKOUT = pick one of the habit's own [Habit.options] (e.g. Push / Pull / Legs).
  */
 @Serializable
-enum class HabitKind { CHECK, COUNT, SLEEP, WATER, WORKOUT }
+enum class HabitKind { CHECK, COUNT, SLEEP, WATER, WORKOUT, STREAK }
 
 @Serializable
 data class Habit(
@@ -116,18 +116,6 @@ data class ImportantDate(
     val repeats: Boolean get() = !once && kind != DateKind.DEADLINE
 }
 
-/** A streak that counts up by itself, e.g. "No sugar · 23 days". Reset when you slip. */
-@Serializable
-data class Tracker(
-    val id: Long,
-    val name: String,
-    /** The day the current streak started. */
-    val since: String,
-    /** Longest streak so far, in days. */
-    val best: Int = 0,
-    /** Days you started again. */
-    val slips: List<String> = emptyList(),
-)
 
 @Serializable
 enum class ExerciseMode { REPS, TIME }
@@ -191,7 +179,6 @@ data class AppData(
     val folders: List<Folder> = emptyList(),
     val dates: List<ImportantDate> = emptyList(),
     val workouts: List<Workout> = emptyList(),
-    val trackers: List<Tracker> = emptyList(),
     /** Ticked sets per day: "2026-12-20" -> ["<exerciseId>:<setIndex>", …]. Only recent days are kept. */
     val workoutTicks: Map<String, List<String>> = emptyMap(),
     val settings: Settings = Settings(),
